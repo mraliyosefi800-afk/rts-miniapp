@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <title>آزمایش فنی بازی سه‌بعدی</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:#0b1220; color:#edf3ff; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; background:radial-gradient(ellipse at 50% -10%, #243657 0, #0b1220 58%); }
+    .wrap { width:min(1100px,100%); margin:auto; padding: max(14px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom)); }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+    h1 { font-size:clamp(18px,3vw,26px); margin:0; }
+    .tag { border:1px solid #3c5378; color:#bcd2ff; border-radius:999px; padding:5px 10px; font-size:12px; white-space:nowrap; }
+    .intro { color:#b8c5da; margin:5px 0 16px; font-size:14px; line-height:1.8; }
+    .layout { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr); gap:14px; }
+    .panel { background:#131e30eF; border:1px solid #2a3a55; border-radius:16px; padding:14px; min-width:0; box-shadow:0 12px 35px #0003; }
+    .panel h2 { font-size:15px; margin:0 0 10px; }
+    .stage { position:relative; border:1px solid #344a6e; border-radius:12px; overflow:hidden; background:linear-gradient(145deg,#172b43,#0a1424); min-height:230px; }
+    canvas { display:block; width:100%; height:clamp(210px,38vh,390px); touch-action:pan-y; }
+    .hint { color:#9fb0ca; font-size:12px; line-height:1.7; margin:9px 2px 0; }
+    .checks { display:grid; gap:9px; }
+    .check { display:flex; align-items:center; justify-content:space-between; gap:10px; border-bottom:1px solid #293850; padding:8px 0; font-size:13px; }
+    .check:last-child { border-bottom:0; }
+    .value { color:#b6c8e5; text-align:left; direction:ltr; font-size:12px; overflow-wrap:anywhere; }
+    .pill { border-radius:999px; padding:3px 8px; background:#35425a; color:#e7edfa; font-size:11px; white-space:nowrap; }
+    .pill.ok { background:#174c3d; color:#a9f2d5; }
+    .pill.bad { background:#5a2a35; color:#ffc0c9; }
+    .buttons { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    button { border:1px solid #49648d; background:#203653; color:white; border-radius:10px; padding:10px 13px; font:inherit; font-size:13px; cursor:pointer; }
+    button:active { transform:scale(.98); }
+    .foot { color:#8191aa; text-align:center; font-size:11px; margin-top:15px; line-height:1.8; }
+    @media (max-width:680px) {
+      .layout { grid-template-columns:1fr; }
+      header { align-items:flex-start; }
+      .stage canvas { height:230px; }
+    }
+    @media (orientation:portrait) and (max-width:900px) {
+      .tag::after { content:" · حالت عمودی"; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>آزمایش فنی بازی سه‌بعدی</h1>
+      <span class="tag">مرحله ۱ · نمونه مستقل</span>
+    </header>
+    <p class="intro">این صفحه فقط برای بررسی اولیه مرورگر، تلگرام، لمس صفحه و پشتیبانی WebGL2 ساخته شده است؛ هنوز نسخه بازی یا نقشه نبرد نیست.</p>
+
+    <section class="layout">
+      <div class="panel">
+        <h2>آزمایش رندر گرافیکی</h2>
+        <div class="stage"><canvas id="scene" aria-label="آزمایش گرافیکی"></canvas></div>
+        <p class="hint" id="renderHint">در حال بررسی قابلیت گرافیکی دستگاه…</p>
+        <div class="buttons">
+          <button id="landscapeBtn" type="button">درخواست حالت افقی</button>
+          <button id="fullscreenBtn" type="button">درخواست تمام‌صفحه</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>وضعیت قابلیت‌های دستگاه</h2>
+        <div class="checks">
+          <div class="check"><span>اتصال به Telegram Mini App</span><span id="tgStatus" class="pill">در حال بررسی</span></div>
+          <div class="check"><span>WebGL 2</span><span id="glStatus" class="pill">در حال بررسی</span></div>
+          <div class="check"><span>صفحه لمسی</span><span id="touchStatus" class="pill">در حال بررسی</span></div>
+          <div class="check"><span>جهت فعلی صفحه</span><span id="orientation" class="value">—</span></div>
+          <div class="check"><span>ابعاد نمایشگر</span><span id="screenSize" class="value">—</span></div>
+          <div class="check"><span>مرورگر</span><span id="browser" class="value">—</span></div>
+          <div class="check"><span>نسخه تلگرام</span><span id="tgVersion" class="value">—</span></div>
+          <div class="check"><span>تعداد لمس ثبت‌شده</span><span id="touchCount" class="value">۰</span></div>
+        </div>
+        <p class="hint" id="touchHint">برای آزمایش لمس، روی محیط گرافیکی انگشت بکش.</p>
+      </div>
+    </section>
+    <p class="foot">این نسخه هیچ توکن، رمز یا اطلاعات ورود دریافت یا ذخیره نمی‌کند. آزمایش واقعی داخل تلگرام و روی گوشی باید جداگانه انجام شود.</p>
+  </main>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const setPill = (id, text, state) => {
+        const el = $(id); el.textContent = text; el.className = 'pill' + (state ? ' ' + state : '');
+      };
+      const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      if (tg) {
+        setPill('tgStatus', 'شناسایی شد', 'ok');
+        $('tgVersion').textContent = tg.version || 'نامشخص';
+        try { tg.ready(); tg.expand(); } catch (_) {}
+      } else {
+        setPill('tgStatus', 'خارج از تلگرام', 'bad');
+        $('tgVersion').textContent = 'در دسترس نیست';
+      }
+
+      $('orientation').textContent = screen.orientation?.type || (innerWidth > innerHeight ? 'landscape' : 'portrait');
+      $('screenSize').textContent = `${screen.width} × ${screen.height}`;
+      $('browser').textContent = navigator.userAgent.slice(0, 76);
+      const hasTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+      setPill('touchStatus', hasTouch ? 'پشتیبانی می‌شود' : 'تشخیص داده نشد', hasTouch ? 'ok' : 'bad');
+
+      const canvas = $('scene');
+      const gl = canvas.getContext('webgl2', { antialias:true, alpha:false });
+      let count = 0;
+      const touchUpdate = () => { count++; $('touchCount').textContent = new Intl.NumberFormat('fa-IR').format(count); };
+      canvas.addEventListener('pointerdown', touchUpdate);
+      canvas.addEventListener('pointermove', (e) => { if (e.buttons || e.pressure > 0) touchUpdate(); });
+
+      if (!gl) {
+        setPill('glStatus', 'WebGL2 در دسترس نیست', 'bad');
+        $('renderHint').textContent = 'مرورگر نتوانست WebGL2 را فعال کند. این موضوع باید روی مرورگر و گوشی دیگری هم بررسی شود.';
+        const ctx = canvas.getContext('2d');
+        const drawFallback = () => {
+          const dpr = Math.min(devicePixelRatio || 1, 2);
+          canvas.width = Math.floor(canvas.clientWidth*dpr); canvas.height = Math.floor(canvas.clientHeight*dpr);
+          ctx.fillStyle = '#10243a'; ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.fillStyle = '#8eb8ff'; ctx.font = `${18*dpr}px sans-serif`; ctx.textAlign='center';
+          ctx.fillText('WebGL2 فعال نشد',canvas.width/2,canvas.height/2);
+        };
+        drawFallback(); addEventListener('resize',drawFallback);
+      } else {
+        setPill('glStatus', 'فعال', 'ok');
+        $('renderHint').textContent = 'WebGL2 فعال است؛ شکل متحرک زیر با رندر گرافیکی مرورگر رسم می‌شود.';
+        const vertex = `#version 300 es\nin vec2 p; uniform float t; out vec3 color; void main(){ float a=t*0.55; mat2 r=mat2(cos(a),-sin(a),sin(a),cos(a)); vec2 q=r*p; gl_Position=vec4(q,0.0,1.0); color=vec3(0.35+0.35*sin(t),0.55+0.35*cos(t*0.7),0.95); }`;
+        const fragment = `#version 300 es\nprecision highp float; in vec3 color; out vec4 outColor; void main(){ outColor=vec4(color,1.0); }`;
+        const compile = (type, source) => { const s=gl.createShader(type); gl.shaderSource(s,source); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+        try {
+          const program=gl.createProgram(); gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex)); gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment)); gl.linkProgram(program);
+          if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+          const buffer=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+          gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0.72,-0.65,-0.48,0.65,-0.48]),gl.STATIC_DRAW);
+          gl.useProgram(program); const loc=gl.getAttribLocation(program,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+          const timeLoc=gl.getUniformLocation(program,'t');
+          const resize=()=>{ const dpr=Math.min(devicePixelRatio||1,2); const w=Math.max(1,Math.floor(canvas.clientWidth*dpr)); const h=Math.max(1,Math.floor(canvas.clientHeight*dpr)); if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;} gl.viewport(0,0,w,h); };
+          const start=performance.now();
+          const frame=(now)=>{ resize(); gl.clearColor(0.035,0.075,0.13,1); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(timeLoc,(now-start)/1000); gl.drawArrays(gl.TRIANGLES,0,3); requestAnimationFrame(frame); };
+          requestAnimationFrame(frame); addEventListener('resize',resize);
+        } catch (error) {
+          setPill('glStatus','خطا در اجرای آزمایش','bad');
+          $('renderHint').textContent='ساخت یا اجرای آزمایش WebGL2 با خطا روبه‌رو شد: '+error.message;
+        }
+      }
+
+      $('landscapeBtn').addEventListener('click', async () => {
+        try {
+          if (screen.orientation && screen.orientation.lock) { await screen.orientation.lock('landscape'); $('orientation').textContent='landscape'; }
+          else { $('touchHint').textContent='این مرورگر قفل‌کردن جهت صفحه را پشتیبانی نمی‌کند؛ گوشی را دستی افقی کن.'; }
+        } catch (_) { $('touchHint').textContent='مرورگر اجازه قفل‌کردن جهت را نداد؛ گوشی را دستی افقی کن.'; }
+      });
+      $('fullscreenBtn').addEventListener('click', async () => {
+        try {
+          if (tg && typeof tg.requestFullscreen === 'function') await tg.requestFullscreen();
+          else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+          else $('touchHint').textContent='درخواست تمام‌صفحه در این محیط پشتیبانی نمی‌شود.';
+        } catch (_) { $('touchHint').textContent='مرورگر اجازه تمام‌صفحه‌شدن نداد؛ این محدودیت محیط اجراست.'; }
+      });
+    })();
+  </script>
+</body>
+</html>
